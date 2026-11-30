@@ -237,7 +237,15 @@ function M.setup(opts)
     -- extension launches it).
     cmd = { "java", "-Dapple.awt.UIElement=true", "-jar", jar },
     filetypes = { "monkeyc" },
-    root_markers = { "manifest.xml", ".git" },
+    -- Without a manifest.xml or .git (e.g. a lone file in an empty directory)
+    -- root_markers would leave root_dir nil, but the server needs a project
+    -- path, so fall back to the file's own directory.
+    root_dir = function(bufnr, on_dir)
+      local name = vim.api.nvim_buf_get_name(bufnr)
+      local fallback = name ~= "" and vim.fs.dirname(name) or vim.uv.cwd()
+
+      on_dir(vim.fs.root(bufnr, { "manifest.xml", ".git" }) or fallback)
+    end,
     capabilities = with_dynamic_registration(opts.capabilities),
     -- The server's prepareRename issues a custom/save request; handle it so
     -- rename (and anything else that needs a save first) works. See
