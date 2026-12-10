@@ -29,7 +29,7 @@ SDK toolchain. See |:MonkeyC|.
 - Neovim 0.11+ (uses |vim.lsp.config()| / |vim.lsp.enable()|).
 - A Garmin Connect IQ SDK installed via the SDK Manager, with at least one
   device downloaded.
-- `java` on $PATH.
+- `java` on $PATH, or |garmin-monkeyc-config-java_path| set.
 - A developer key (`.der`) to build/run/test (see |garmin-monkeyc-setup|).
 
 Run |:checkhealth| garmin-monkeyc to verify the setup, see
@@ -105,6 +105,33 @@ rename_skip_prepare     boolean (default: false)
         can be renamed."); set this true to rename directly regardless. Renames
         may be incomplete if the workspace does not fully resolve. Otherwise run
         |MonkeyC-diagnostics| to see and fix the errors.
+
+                                        *garmin-monkeyc-config-java_path*
+java_path               string|nil (default: nil)
+        Root of the Java install to use (like VS Code's monkeyC.javaPath). Its
+        `bin/java` runs the compiler, language server, debug adapter and the
+        SDK's GUI tools, and is put first on $PATH for `monkeydo` (run/test).
+        When unset, `java` on $PATH is used.
+
+                                        *garmin-monkeyc-config-jungle_files*
+jungle_files            table|string|nil (default: nil)
+        Jungle files to build with, as a list or a ";"-separated string,
+        relative to the project directory (like VS Code's
+        monkeyC.jungleFiles). When unset, every `*.jungle` in the project
+        directory is used. A `barrels.jungle` next to the manifest is always
+        appended.
+
+                                        *garmin-monkeyc-config-compiler_options*
+compiler_options        table|string|nil (default: nil)
+        Extra compiler arguments, as a list or a whitespace-separated string,
+        appended to every build and passed to the language server (like VS
+        Code's monkeyC.compilerOptions). Use it for the debug log too, e.g.
+        `"--debug-log-level 3 --debug-log-output bin/log.zip"`.
+
+                                        *garmin-monkeyc-config-compiler_warnings*
+compiler_warnings       boolean (default: true)
+        Pass `-w` to the compiler and have the language server publish
+        warnings (like VS Code's monkeyC.compilerWarnings).
 
 ==============================================================================
 5. Commands                            *garmin-monkeyc-commands* *MonkeyC*

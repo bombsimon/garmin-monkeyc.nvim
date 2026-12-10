@@ -9,9 +9,9 @@ local server_name = require("garmin-monkeyc.constants").server_name
 local M = {}
 
 -- First line of `java -version` (which java writes to stderr), or nil.
-local function java_version()
+local function java_version(java)
   local ok, result = pcall(function()
-    return vim.system({ "java", "-version" }, { text = true }):wait()
+    return vim.system({ java, "-version" }, { text = true }):wait()
   end)
 
   if ok and result and result.code == 0 then
@@ -36,10 +36,14 @@ function M.check()
     health.error("Neovim 0.11+ required (uses vim.lsp.config / vim.lsp.enable)")
   end
 
-  if vim.fn.executable("java") == 1 then
-    health.ok("java: " .. (java_version() or "found"))
+  local java = sdk.java_executable(config.options.java_path)
+
+  if vim.fn.executable(java) == 1 then
+    health.ok(java .. ": " .. (java_version(java) or "found"))
+  elseif config.options.java_path then
+    health.error(java .. " not found", { "Point `java_path` at a Java root that contains bin/java" })
   else
-    health.error("java not found on PATH", { "Install a JRE (17+) and ensure `java` is on PATH" })
+    health.error("java not found on PATH", { "Install a JRE (17+) and ensure `java` is on PATH, or set `java_path`" })
   end
 
   -- openssl is only needed for :MonkeyC generate-key.

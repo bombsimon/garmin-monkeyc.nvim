@@ -46,6 +46,34 @@ function M.language_server_jar(sdk_path)
   return M.tool(sdk_path, "LanguageServer.jar")
 end
 
+-- The java executable to run the SDK's JVM tools with: <java_path>/bin/java
+-- when a Java root is configured (like VS Code's monkeyC.javaPath), else `java`
+-- from PATH.
+function M.java_executable(java_path)
+  if not java_path or java_path == "" then
+    return "java"
+  end
+
+  local name = vim.fn.has("win32") == 1 and "java.exe" or "java"
+
+  return vim.fs.joinpath(java_path, "bin", name)
+end
+
+-- Environment additions for the SDK's shell wrappers (monkeydo), which run
+-- `java` from PATH: put the configured Java first. nil when none is configured.
+function M.java_environment(java_path)
+  if not java_path or java_path == "" then
+    return nil
+  end
+
+  local separator = vim.fn.has("win32") == 1 and ";" or ":"
+
+  return {
+    JAVA_HOME = java_path,
+    PATH = vim.fs.joinpath(java_path, "bin") .. separator .. (vim.env.PATH or ""),
+  }
+end
+
 -- Installed devices live in a sibling of the Sdks directory
 -- (…/ConnectIQ/Devices), one folder per device id.
 function M.devices_path(sdk_path)
@@ -105,7 +133,33 @@ function M.project_directory(root)
   return manifest and vim.fs.dirname(manifest) or root
 end
 
-function M.jungle_files(directory)
+-- Configured jungle files resolved against the project directory, with
+-- barrels.jungle appended when present, mirroring VS Code's monkeyC.jungleFiles.
+local function configured_jungle_files(directory, configured)
+  local jungle_files = {}
+
+  for _, file in ipairs(configured) do
+    local expanded = vim.fn.expand(file)
+    local path = vim.fn.isabsolutepath(expanded) == 1 and expanded or vim.fs.joinpath(directory, expanded)
+    jungle_files[#jungle_files + 1] = vim.fs.normalize(path)
+  end
+
+  local barrels = vim.fs.normalize(vim.fs.joinpath(directory, "barrels.jungle"))
+
+  if vim.uv.fs_stat(barrels) and not vim.tbl_contains(jungle_files, barrels) then
+    jungle_files[#jungle_files + 1] = barrels
+  end
+
+  return jungle_files
+end
+
+-- Jungle files to build `directory` with. `configured` (a list, from the
+-- jungle_files option) is used as given; otherwise every *.jungle is discovered.
+function M.jungle_files(directory, configured)
+  if configured and #configured > 0 then
+    return configured_jungle_files(directory, configured)
+  end
+
   local jungle_files = vim.fn.glob(directory .. "/*.jungle", false, true)
 
   if #jungle_files == 0 then

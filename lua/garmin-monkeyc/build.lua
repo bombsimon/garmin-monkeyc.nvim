@@ -107,7 +107,7 @@ local function default_command(context)
   local jar = sdk.tool(options.sdk_path, "monkeybrains.jar")
 
   local argv = {
-    "java",
+    sdk.java_executable(options.java_path),
     "-Xms1g",
     "-Dfile.encoding=UTF-8",
     "-Dapple.awt.UIElement=true",
@@ -119,8 +119,11 @@ local function default_command(context)
     context.output,
     "-y",
     options.developer_key,
-    "-w",
   }
+
+  if options.compiler_warnings then
+    table.insert(argv, "-w")
+  end
 
   if context.device then
     vim.list_extend(argv, { "-d", context.device })
@@ -143,6 +146,9 @@ local function default_command(context)
   if optimization then
     vim.list_extend(argv, { "-O", optimization })
   end
+
+  -- Appended last, the same order the VS Code extension uses.
+  vim.list_extend(argv, options.compiler_options or {})
 
   return { argv = argv, cwd = context.directory, output = context.output }
 end
@@ -270,7 +276,7 @@ local function compile(opts)
     output = output,
     unit_test = opts.unit_test or false,
     package = opts.package or false,
-    jungle_files = sdk.jungle_files(directory),
+    jungle_files = sdk.jungle_files(directory, options.jungle_files),
   }
 
   start(default_command(context))
@@ -329,7 +335,7 @@ local function run_in_simulator(device, prg, opts)
   end
 
   local function attempt(n)
-    vim.system(monkeydo_args, { text = true }, function(result)
+    vim.system(monkeydo_args, { text = true, env = sdk.java_environment(options.java_path) }, function(result)
       vim.schedule(function()
         local output = table.concat({ result.stdout or "", result.stderr or "" })
         local summary = opts.unit_test and unit_test_summary(output)

@@ -61,13 +61,13 @@ M.type_check_levels = { "Default", "Off", "Gradual", "Informative", "Strict" }
 -- Quirk: the server refuses to build a workspace (then resolves nothing) unless
 -- it gets a project path, jungle files, a valid type check level and a target
 -- device. These are per-project, so build them from the resolved root.
-local function build_workspace_settings(root, type_check_level, device)
+local function build_workspace_settings(root, type_check_level, device, jungle_files)
   local directory = sdk.project_directory(root)
 
   return {
     {
       path = directory,
-      jungleFiles = sdk.jungle_files(directory),
+      jungleFiles = sdk.jungle_files(directory, jungle_files),
       -- options is positional: { typeCheckLevel, debugLogLevel, targetDevice }.
       -- Like the VS Code extension, send no device by default (vim.NIL = JSON
       -- null), the server still resolves against a default. Set opts.device to
@@ -206,6 +206,11 @@ end
 --                          server; defaults to sdk.default_sdk_path()
 --   device               - target device id to type-check against; defaults to
 --                          none (like VS Code before its first build)
+--   java_path            - Java root whose bin/java runs the server; defaults
+--                          to `java` on PATH
+--   jungle_files         - list of jungle files; defaults to discovery
+--   compiler_options     - list of extra compiler arguments
+--   compiler_warnings    - publish compiler warnings; defaults to true
 function M.setup(opts)
   opts = opts or {}
 
@@ -235,7 +240,7 @@ function M.setup(opts)
     -- -Dapple.awt.UIElement=true marks the JVM as a background agent on macOS
     -- so it never shows a Dock icon or menu bar (matches how the VS Code
     -- extension launches it).
-    cmd = { "java", "-Dapple.awt.UIElement=true", "-jar", jar },
+    cmd = { sdk.java_executable(opts.java_path), "-Dapple.awt.UIElement=true", "-jar", jar },
     filetypes = { "monkeyc" },
     -- Without a manifest.xml or .git (e.g. a lone file in an empty directory)
     -- root_markers would leave root_dir nil, but the server needs a project
@@ -269,10 +274,10 @@ function M.setup(opts)
     end,
     before_init = function(params, config)
       params.initializationOptions = {
-        publishWarnings = true,
+        publishWarnings = opts.compiler_warnings ~= false,
         typeCheckMsgDisplayed = true,
-        compilerOptions = "",
-        workspaceSettings = build_workspace_settings(config.root_dir, type_check_level, device),
+        compilerOptions = table.concat(opts.compiler_options or {}, " "),
+        workspaceSettings = build_workspace_settings(config.root_dir, type_check_level, device, opts.jungle_files),
       }
     end,
   })

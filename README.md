@@ -46,7 +46,7 @@ drives the SDK's own binaries, the same code the VS Code extension runs.
 - Neovim 0.11+ (uses `vim.lsp.config` / `vim.lsp.enable`).
 - A [Connect IQ SDK][ciq] installed via the SDK Manager, with at least one device
   downloaded.
-- `java` on `PATH`.
+- `java` on `PATH`, or `java_path` set to a Java install.
 - [nvim-dap] for `:MonkeyC debug` (optional).
 
 The SDK location is detected per OS. Override it with `sdk_path` if yours differs.
@@ -75,6 +75,10 @@ With [lazy.nvim]:
       sdk_path = nil, -- SDK path, set if not in the OS default
       device = nil, -- device id for type-checking (leave blank unless needed)
       developer_key = "~/.garmin/developer_key.der",
+      java_path = nil, -- Java root (its bin/java is used), nil = java on PATH
+      jungle_files = nil, -- e.g. "monkey.jungle", nil = every *.jungle
+      compiler_options = nil, -- extra compiler args, e.g. "--debug-log-level 3"
+      compiler_warnings = true,
     })
   end,
 }
@@ -96,6 +100,22 @@ Neovim detects `.mc` as `m4`.
 | `device`              | `nil`       | device id for type-checking, leave unset unless you need it                                      |
 | `developer_key`       | `nil`       | path to the `.der` key used to sign builds                                                       |
 | `rename_skip_prepare` | `false`     | skip `prepareRename` so rename works even when the workspace has errors (see [LSP.md][lsp-docs]) |
+| `java_path`           | `nil`       | Java root whose `bin/java` runs the compiler, language server, simulator, debugger and tools     |
+| `jungle_files`        | `nil`       | jungle files (list or `;`-separated, relative to the project); `nil` uses every `*.jungle` found |
+| `compiler_options`    | `nil`       | extra compiler arguments (list or space-separated), also passed to the language server           |
+| `compiler_warnings`   | `true`      | pass `-w` to the compiler and show the language server's warnings                                |
+
+These mirror the [VS Code extension's settings][vscode]. A few notes on how they
+differ:
+
+- `jungle_files`: when unset, every `*.jungle` in the project directory is used,
+  where VS Code only uses `monkey.jungle`. Set it if you keep other jungle files
+  around. Either way a `barrels.jungle` next to the manifest is always included.
+- `compiler_options` covers VS Code's `debugLogLevel` too, e.g.
+  `"--debug-log-level 3 --debug-log-output bin/log.zip"`.
+- VS Code's `developerId` (passed to the ERA viewer) is not supported because
+  the SDK's ERA viewer ignores it and asks you to log in instead. `testDevices`
+  only drives VS Code's Test Explorer; use `:MonkeyC test [device]`.
 
 ## Commands
 

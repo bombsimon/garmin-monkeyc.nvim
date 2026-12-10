@@ -62,7 +62,7 @@ function M.setup()
 
   dap.adapters.monkeyc = {
     type = "executable",
-    command = "java",
+    command = sdk.java_executable(config.options.java_path),
     args = {
       "-Dfile.encoding=UTF-8",
       "-classpath",

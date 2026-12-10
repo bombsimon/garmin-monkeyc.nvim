@@ -30,7 +30,30 @@ M.options = {
   -- rename while the workspace has any errors; set this true to rename directly
   -- regardless (renames may be incomplete if the workspace does not resolve).
   rename_skip_prepare = false,
+  -- root of the Java install to run the SDK's JVM tools with (its bin/java);
+  -- nil = `java` on PATH
+  java_path = nil,
+  -- jungle files to build with, relative to the project directory, as a list
+  -- or a ";"-separated string. nil = every *.jungle in the project directory.
+  -- A barrels.jungle next to the manifest is always appended (like VS Code).
+  jungle_files = nil,
+  -- extra compiler arguments, as a list or a whitespace-separated string;
+  -- appended to every build and passed to the language server
+  compiler_options = nil,
+  -- pass -w to the compiler and have the language server publish warnings
+  compiler_warnings = true,
 }
+
+-- Accept a list or a string split on `separator_pattern`, returning a list or nil.
+local function to_list(value, separator_pattern)
+  if type(value) == "string" then
+    local items = vim.split(value, separator_pattern, { trimempty = true })
+
+    return #items > 0 and vim.tbl_map(vim.trim, items) or nil
+  end
+
+  return value
+end
 
 function M.setup(opts)
   M.options = vim.tbl_extend("force", M.options, opts or {})
@@ -40,6 +63,13 @@ function M.setup(opts)
   if M.options.developer_key then
     M.options.developer_key = vim.fn.expand(M.options.developer_key)
   end
+
+  if M.options.java_path then
+    M.options.java_path = vim.fn.expand(M.options.java_path)
+  end
+
+  M.options.jungle_files = to_list(M.options.jungle_files, ";")
+  M.options.compiler_options = to_list(M.options.compiler_options, "%s+") or {}
 
   return M.options
 end

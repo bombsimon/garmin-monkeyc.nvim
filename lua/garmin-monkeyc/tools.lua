@@ -14,13 +14,15 @@ local function notify(message, level)
   vim.notify("garmin-monkeyc: " .. message, level or vim.log.levels.INFO)
 end
 
--- Launch a bundled Java GUI tool, detached so it outlives Neovim.
-local function launch_java(jar_or_args, name)
-  if vim.fn.executable("java") == 0 then
-    return notify("java not found on PATH", vim.log.levels.ERROR)
+-- Launch a bundled Java GUI tool jar, detached so it outlives Neovim.
+local function launch_java(jar, name)
+  local java = sdk.java_executable(config.options.java_path)
+
+  if vim.fn.executable(java) == 0 then
+    return notify(java .. " not found (set java_path or put java on PATH)", vim.log.levels.ERROR)
   end
 
-  vim.system(jar_or_args, { detach = true })
+  vim.system({ java, "-jar", jar }, { detach = true })
   notify("launched " .. name)
 end
 
@@ -111,7 +113,7 @@ function M.monkey_graph()
     return notify("fit-graph.jar not found in the SDK", vim.log.levels.ERROR)
   end
 
-  launch_java({ "java", "-jar", jar }, "Monkey Graph")
+  launch_java(jar, "Monkey Graph")
 end
 
 function M.era()
@@ -121,7 +123,7 @@ function M.era()
     return notify("era.jar not found in the SDK", vim.log.levels.ERROR)
   end
 
-  launch_java({ "java", "-jar", jar }, "ERA")
+  launch_java(jar, "ERA")
 end
 
 function M.monkey_motion()
