@@ -294,6 +294,28 @@ local function unit_test_summary(output)
   return output:match("(%u+)%s*%(passed=%d+, failed=%d+, errors=%d+%)")
 end
 
+-- monkeyc writes the settings next to the prg, but monkeydo only pushes them
+-- when passed with -a, and the simulator wipes its Settings folder on start.
+-- Nil for apps without settings.
+local function settings_file_argument(prg)
+  local base = prg:gsub("%.prg$", "")
+  local settings = base .. "-settings.json"
+
+  if vim.fn.filereadable(settings) == 0 then
+    return nil
+  end
+
+  -- monkeydo word splits -a files unquoted, so a path with spaces would fail
+  -- the whole run instead of only missing settings.
+  if settings:find("%s") then
+    return nil
+  end
+
+  local name = vim.fn.fnamemodify(base, ":t"):upper()
+
+  return ("%s:GARMIN/Settings/%s-settings.json"):format(settings, name)
+end
+
 -- Launch the simulator (if needed) and push the built prg to it. opts.unit_test
 -- runs the app's unit tests (monkeydo -t).
 local function run_in_simulator(device, prg, opts)
@@ -311,6 +333,14 @@ local function run_in_simulator(device, prg, opts)
   notify("starting simulator…")
 
   local monkeydo_args = { monkeydo, prg, device }
+
+  -- monkeydo reads every argument after -a as a file until it sees -t, so -a
+  -- goes first.
+  local settings_argument = settings_file_argument(prg)
+  if settings_argument then
+    vim.list_extend(monkeydo_args, { "-a", settings_argument })
+  end
+
   if opts.unit_test then
     table.insert(monkeydo_args, "-t")
   end
